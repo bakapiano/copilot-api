@@ -47,13 +47,19 @@ export function translateToOpenAI(
 }
 
 function translateModelName(model: string): string {
+  // Optional `[1m]` suffix is a hint for upstream clients (e.g. Claude Code)
+  // to enable 1M-context mode. Strip it before forwarding to Copilot, which
+  // doesn't recognize the marker.
+  // Example: "claude-opus-4.7-1m-internal[1m]" -> "claude-opus-4.7-1m-internal"
+  const cleaned = model.replace(/\[1m\]$/i, "")
+
   // Subagent requests use a specific model number which Copilot doesn't support
-  if (model.startsWith("claude-sonnet-4-")) {
-    return model.replace(/^claude-sonnet-4-.*/, "claude-sonnet-4")
-  } else if (model.startsWith("claude-opus-")) {
-    return model.replace(/^claude-opus-4-.*/, "claude-opus-4")
+  if (cleaned.startsWith("claude-sonnet-4-")) {
+    return cleaned.replace(/^claude-sonnet-4-.*/, "claude-sonnet-4")
+  } else if (cleaned.startsWith("claude-opus-")) {
+    return cleaned.replace(/^claude-opus-4-.*/, "claude-opus-4")
   }
-  return model
+  return cleaned
 }
 
 function translateAnthropicMessagesToOpenAI(
