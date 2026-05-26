@@ -2,6 +2,33 @@ import type { Model } from "~/services/copilot/get-models"
 
 import { state } from "~/lib/state"
 
+/**
+ * The `[1m]` suffix on a model id is a Claude Code convention to request
+ * the 1M-context variant of a Claude model. The `/v1/models` route adds
+ * this suffix to display ids when the upstream capability reports
+ * `max_context_window_tokens === 1_000_000`, and Claude Code reads it back
+ * via `/\[1m\]/i` to enable its 1M-context UI/budget.
+ *
+ * GitHub Copilot exposes the actual 1M-context Claude SKUs under a
+ * `-1m-internal` upstream id (e.g. `claude-opus-4.7-1m-internal`). The
+ * upstream `/v1/models` listing does NOT advertise these SKUs, but the
+ * `/v1/chat/completions` endpoint accepts them and grants the full 1M
+ * window. Without this rewrite, requests for `claude-opus-4.7[1m]` are
+ * forwarded as-is and fall back to the standard ~168k prompt limit,
+ * producing `model_max_prompt_tokens_exceeded` errors on long contexts.
+ *
+ * Strip the `[1m]` marker and append `-1m-internal` so the request lands
+ * on the real 1M SKU. Idempotent if the base id already carries a
+ * `-1m` / `-1m-internal` suffix.
+ */
+export const rewriteOneMContextModelId = (modelId: string): string => {
+  const match = modelId.match(/^(.+?)\[1m\]$/i)
+  if (!match) return modelId
+  const base = match[1]
+  if (/-1m(?:-internal)?$/i.test(base)) return base
+  return `${base}-1m-internal`
+}
+
 export const findEndpointModel = (sdkModelId: string): Model | undefined => {
   const models = state.models?.data ?? []
   const exactMatch = models.find((m) => m.id === sdkModelId)

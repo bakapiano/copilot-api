@@ -15,7 +15,7 @@ import { getTokenCount } from "~/lib/tokenizer"
 import { handleProviderCountTokensForProvider } from "~/routes/provider/messages/count-tokens-handler"
 import { type Model } from "~/services/copilot/get-models"
 
-import { findEndpointModel } from "../../lib/models"
+import { findEndpointModel, rewriteOneMContextModelId } from "../../lib/models"
 import { type AnthropicMessagesPayload } from "./anthropic-types"
 import { translateToOpenAI } from "./non-stream-translation"
 
@@ -91,6 +91,7 @@ async function countTokensViaAnthropic(
  */
 export async function handleCountTokens(c: Context) {
   const anthropicPayload = await c.req.json<AnthropicMessagesPayload>()
+  anthropicPayload.model = rewriteOneMContextModelId(anthropicPayload.model)
   anthropicPayload.model = resolveMappedModel(anthropicPayload.model)
 
   const providerModelAlias = parseProviderModelAlias(anthropicPayload.model)

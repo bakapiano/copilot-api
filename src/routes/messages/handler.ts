@@ -10,7 +10,7 @@ import {
   resolveMappedModel,
 } from "~/lib/config"
 import { createHandlerLogger, debugJson } from "~/lib/logger"
-import { findEndpointModel } from "~/lib/models"
+import { findEndpointModel, rewriteOneMContextModelId } from "~/lib/models"
 import { parseProviderModelAlias } from "~/lib/provider-model"
 import { checkRateLimit } from "~/lib/rate-limit"
 import { state } from "~/lib/state"
@@ -45,6 +45,7 @@ export const messagesFlowHandlers = {
 export async function handleCompletion(c: Context) {
   const anthropicPayload = await c.req.json<AnthropicMessagesPayload>()
   const requestedModel = anthropicPayload.model
+  anthropicPayload.model = rewriteOneMContextModelId(anthropicPayload.model)
   anthropicPayload.model = resolveMappedModel(anthropicPayload.model)
   if (anthropicPayload.model !== requestedModel) {
     logger.debug(

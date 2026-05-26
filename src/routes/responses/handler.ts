@@ -5,6 +5,7 @@ import { streamSSE } from "hono/streaming"
 import { awaitApproval } from "~/lib/approval"
 import { isResponsesApiWebSearchEnabled as isConfiguredResponsesApiWebSearchEnabled } from "~/lib/config"
 import { createHandlerLogger, debugJson, debugJsonTail } from "~/lib/logger"
+import { rewriteOneMContextModelId } from "~/lib/models"
 import { parseProviderModelAlias } from "~/lib/provider-model"
 import { checkRateLimit as checkConfiguredRateLimit } from "~/lib/rate-limit"
 import { handleProviderResponsesForProvider } from "~/routes/provider/responses/handler"
@@ -40,6 +41,7 @@ export const responsesHandlerDependencies = {
 
 export const handleResponses = async (c: Context) => {
   const payload = await c.req.json<ResponsesPayload>()
+  payload.model = rewriteOneMContextModelId(payload.model)
 
   const providerModelAlias = parseProviderModelAlias(payload.model)
   if (providerModelAlias) {
